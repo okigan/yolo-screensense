@@ -1,0 +1,76 @@
+# YOLO26 Nano Training Configuration — GUI Element Detection
+#
+# Trains yolo26n on synthetic GUI dataset using MLX backend.
+#
+# Usage:
+#   cd yolo-mlx && python scripts/benchmark_yolo26_training_mlx.py \
+#     --models n --epochs 50 --batch 32 \
+#     --data ../gui-yolo/configs/gui_classes.yaml
+
+# ===========================================================================
+# Dataset
+# ===========================================================================
+data: configs/gui_classes.yaml
+
+# ===========================================================================
+# Model
+# ===========================================================================
+model: models/yolo26n.npz
+
+# ===========================================================================
+# Training Hyperparameters
+# ===========================================================================
+epochs: 50
+imgsz: 640
+batch: 32
+patience: 15            # Early stopping patience
+save_period: 5
+verbose: true
+
+# Optimizer
+optimizer: adamw
+lr: 0.000119            # Auto-LR for nc=17: 0.002 * 5 / (4 + 17) ≈ 0.000476
+weight_decay: 0.0005
+momentum: 0.937
+
+# ===========================================================================
+# Data Augmentation (applied at training time)
+# ===========================================================================
+# Since we no longer bake augmentations into the dataset, these parameters
+# provide infinite variety — the model sees a different augmented version
+# of each base image every epoch.
+#
+# Augmentation strategy:
+#   HSV color jitter  — simulates different display calibrations
+#   Random crop+scale — simulates framing variance
+#   Perspective       — simulates camera/screen angle
+#   Flip + Mosaic     — standard YOLO augmentations
+#   Noise/blur        — simulated via HSV + mosaic blending
+#
+# Note: flipud=0 because vertical flip invalidates GUI semantics.
+#       degrees>0 because synthetic data is generated flat.
+#
+# For even more variety, increase hsv_s/hsv_v ranges or add
+# Albumentations transforms via the trainer's augment config.
+hsv_h: 0.015
+hsv_s: 0.7
+hsv_v: 0.4
+degrees: 5.0            # Random rotation ±5°
+translate: 0.1
+scale: 0.5
+shear: 2.0              # Random shear ±2°
+perspective: 0.01       # Random perspective transform
+flipud: 0.0             # Disabled — vertical flip invalid for GUI
+fliplr: 0.5             # Horizontal flip OK for most GUI elements
+mosaic: 1.0             # Mosaic — works well for composite layouts
+mixup: 0.0              # Disabled — GUI elements don't mix well
+
+# ===========================================================================
+# Validation
+# ===========================================================================
+val: true
+
+# ===========================================================================
+# Checkpoint
+# ===========================================================================
+save_dir: runs/train/gui/gui_nano

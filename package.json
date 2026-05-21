@@ -1,0 +1,21 @@
+{
+  "name": "gui-yolo",
+  "version": "0.1.0",
+  "description": "Synthetic GUI dataset generator for YOLO26 MLX",
+  "private": true,
+  "scripts": {
+    "postinstall": "uv sync && playwright install chromium",
+    "generate:train": "uv run python scripts/generate_dataset.py --num 500 --coco-json --seed 42",
+    "generate:val": "uv run python scripts/generate_dataset.py --num 100 --output datasets/gui/images/val --seed 123",
+    "generate:all": "npm run generate:train && npm run generate:val",
+    "verify": "uv run python scripts/verify_dataset.py datasets/gui --verbose",
+    "train": "uv run python scripts/train_gui_mlx.py",
+    "demo": "uv run python scripts/demo_screen_capture.py --interactive --save",
+    "demo:fullscreen": "uv run python scripts/demo_screen_capture.py --save",
+    "demo:live": "uv run python scripts/demo_live.py",
+    "pipeline": "npm run generate:all && npm run verify && npm run train"
+  },
+  "dependencies": {
+    "playwright": "^1.48.0"
+  }
+}

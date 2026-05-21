@@ -1,0 +1,32 @@
+[project]
+name = "gui-yolo"
+version = "0.1.0"
+description = "Synthetic GUI dataset generator for YOLO26 MLX"
+requires-python = ">=3.11"
+dependencies = [
+    "playwright>=1.40.0",
+    "Pillow>=10.0.0",
+    "numpy>=2.0.0",
+    "pyyaml>=6.0",
+    "mlx>=0.10.0",
+    "pygame>=2.5.0",
+]
+
+[project.optional-dependencies]
+eval = ["pycocotools>=2.0.7"]
+augment = ["albumentations>=1.3.0"]
+
+[project.scripts]
+gui-yolo = "src.generator.scene_generator:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/yolo26mlx"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]

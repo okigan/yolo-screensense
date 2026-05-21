@@ -1,0 +1,19 @@
+# Generated datasets
+datasets/gui/
+
+# Training results
+results/
+
+# Models (copy from yolo-mlx)
+models/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Playwright
+node_modules/
+
+# OS
+.DS_Store

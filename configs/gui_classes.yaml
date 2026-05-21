@@ -1,0 +1,58 @@
+# GUI Element Dataset Configuration for YOLO26 MLX
+# Synthetic GUI element detection — COCO-compatible format
+#
+# Classes: 17 GUI element types (basic controls + composite components)
+# Format: same structure as yolo-mlx configs/coco.yaml
+#
+# Usage:
+#   yolo train data=configs/gui_classes.yaml
+#   yolo predict --model models/yolo26n.npz --source image.jpg
+#
+# Dataset paths (auto-created by training scripts):
+#   path: datasets/gui
+#   train: images/train
+#   val: images/val
+
+# Dataset root
+path: datasets/gui
+train: images/train
+val: images/val
+
+# Number of classes
+nc: 17
+
+# Classes — organized by type
+# Basic Controls (8)
+# Composite Components (9)
+names:
+  0:  button
+  1:  text_input
+  2:  textarea
+  3:  checkbox
+  4:  radio_button
+  5:  dropdown
+  6:  slider
+  7:  toggle_switch
+  8:  label_text
+  9:  heading
+  10: link
+  11: image_placeholder
+  12: icon_button
+  13: progress_bar
+  14: card
+  15: dialog
+  16: navigation_bar
+
+# Supplementary: additional composite types for future expansion
+# (not active in current training set)
+# 17: sidebar
+# 18: tab
+# 19: tabs
+# 20: tooltip
+# 21: breadcrumb
+# 22: notification
+# 23: alert
+# 24: table
+# 25: avatar
+# 26: divider
+# 27: spinner
