@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from ..generator.scene_generator import CLASS_ID_MAP
+from ..generator.browser_generator import CLASS_ID_MAP
 
 
 @dataclass

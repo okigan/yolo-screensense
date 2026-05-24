@@ -33,7 +33,7 @@ from pathlib import Path
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.generator.scene_generator import SceneGenerator, CLASS_ID_MAP
+from src.generator.browser_generator import BrowserGenerator, CLASS_ID_MAP
 from src.generator.themes import get_all_theme_names
 from src.augment.pipeline import AugmentationPipeline, AugmentationConfig
 from src.converter.coco import COCOConverter
@@ -86,10 +86,11 @@ def main():
     start_time = time.time()
 
     # Setup
-    generator = SceneGenerator(
-        image_size=(width, height),
+    generator = BrowserGenerator(
         output_dir=str(output_dir),
+        image_size=(width, height),
     )
+    generator.start()
 
     converter = COCOConverter(output_dir=str(dataset_root))
 
@@ -98,17 +99,21 @@ def main():
         theme = random.choice(themes) if len(themes) > 1 else themes[0]
 
         try:
-            image_path, annotations = generator.generate(theme_name=theme)
+            result = generator.generate_scene(theme_name=theme)
+            image_path = result.image_path
+
+            # Convert annotations to COCO-compatible dicts
+            annotations = [
+                {"x": a.x, "y": a.y, "w": a.width, "h": a.height,
+                 "class_name": a.class_name, "class_id": a.class_id}
+                for a in result.annotations
+            ]
 
             if args.verbose:
                 print(f"  [{i+1}/{args.num}] {Path(image_path).name} | "
-                      f"{len(annotations)} elements | theme={theme}")
+                      f"{len(annotations)} elements | theme={theme} | layout={result.layout_name}")
 
-            # Add base scene (with actual output dimensions)
-            from PIL import Image
-            with Image.open(image_path) as img:
-                w, h = img.width, img.height
-            converter.add_entry(image_path, annotations, width=w, height=h)
+            converter.add_entry(image_path, annotations, width=width, height=height)
 
             # Optional: bake in augmentation variants (discouraged — prefer
             # training-time augmentations in train_nano.yaml)
@@ -130,6 +135,8 @@ def main():
         except Exception as e:
             print(f"  WARNING: Failed to generate scene {i+1}: {e}", file=sys.stderr)
             continue
+
+    generator.stop()
 
     # Save COCO JSON
     if args.coco_json:
@@ -179,7 +186,6 @@ def main():
         label = name_map.get(cid, f"class{cid}")
         print(f"  {label:20s} {count:6d} ({pct:5.1f}%) {bar}")
 
-    generator._renderer.stop()
     print(f"\nDone.")
 
 

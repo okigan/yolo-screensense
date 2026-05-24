@@ -1,0 +1,20 @@
+graph TB
+    subgraph Framework["gui-yolo Framework"]
+        direction LR
+        G[Generator<br/>• Playwright<br/>• 8 themes<br/>• 6 layouts<br/>• Auto-label]
+        T[Trainer<br/>• MLX/Metal<br/>• AdamW<br/>• Grad accum<br/>• EMA]
+        P[Predictor<br/>• Live demo<br/>• Screen cap<br/>• 288ms/frm<br/>• Interactive]
+        G --> T --> P
+    end
+    
+    subgraph Platform["YOLO26 MLX · Apple Silicon · Unified Memory"]
+        direction LR
+        M[Metal GPU]
+    end
+    
+    Framework --> Platform
+
+    style G fill:#e3f2fd,stroke:#1976d2
+    style T fill:#fff3e0,stroke:#f57c00
+    style P fill:#e8f5e9,stroke:#388e3c
+    style M fill:#f5f5f5,stroke:#616161

@@ -1,136 +1,136 @@
-# gui-yolo — Synthetic GUI Dataset Generator for YOLO26 MLX
+# ScreenSense — Real-Time GUI Element Detection on Apple Silicon
 
-Generate thousands of synthetic GUI screenshots with precise bounding box annotations, then train YOLO26 Nano models using the MLX framework on Apple Silicon.
+> On-device GUI element detection using YOLO26 MLX. Detects 17 UI control types
+> in real-time from screen captures — no DOM access, no cloud APIs, no privacy
+> trade-offs.
+
+**YOLO26 MLX Build Challenge — Enterprise Track** | `#YOLOMLX`
+
+## What It Does
+
+ScreenSense takes a screenshot of any application and detects all interactive
+GUI elements (buttons, checkboxes, text inputs, dropdowns, etc.) with bounding
+boxes, class labels, and confidence scores. It runs entirely on-device using
+Apple Silicon's Metal GPU via MLX.
+
+**Use cases:** Computer use agents, UI test automation, accessibility auditing,
+RPA resilience, cross-platform QA.
+
+## Demo
+
+| Live screen capture detection | Generated UI layout detection |
+|---|---|
+| ![controls-demo](docs/videos/controls-demo.mov) | ![webai-video](docs/videos/webai-video.mov) |
+
+## Model Performance
+
+| Metric | Value |
+|---|---|
+| **mAP50** | 0.903 |
+| **mAP50-95** | 0.556 |
+| **Precision** | 0.834 |
+| **Recall** | 0.947 |
+| **Model size** | 84 MB |
+| **Inference** | ~288ms/frame (M1 Max) |
+| **Classes** | 17 |
+
+## Hardware
+
+- Apple M1 Max, 64GB unified RAM
+- macOS (Metal GPU via MLX)
+- Training: ~7.5 hours for 100 epochs on a single MacBook Pro
+
+## Model Variant
+
+- **YOLO26-Medium** (22M parameters)
+- Trained from scratch on 2,000 synthetic GUI scenes
+- Available scales: nano (~50ms) → medium (~288ms) → xlarge
 
 ## Quick Start
 
-### 1. Setup
-
 ```bash
-cd gui-yolo
+# Clone and setup
+git clone https://github.com/okigan/yolo-screensense.git
+cd yolo-screensense
 
-# Create venv and install dependencies
-uv sync
+# Install dependencies (requires uv, Node.js)
+npm install        # installs uv deps + Playwright
 source .venv/bin/activate
 
-# Install Playwright browsers
-playwright install chromium
+# Generate synthetic dataset
+npm run generate:all
+
+# Train from scratch (medium model)
+npm run train:medium
+
+# Run live demo
+npm run demo:live:medium
 ```
 
-### 2. Generate Dataset
+## How It Works
 
-```bash
-# Generate 5000 scenes with 2 augmentation variants each
-cd ../gui-yolo
-python scripts/generate_dataset.py --num 5000 --augment 2 --coco-json --output datasets/gui/images/train --labels-dir datasets/gui/labels --verbose
+1. **Generate** — Playwright renders semantic HTML with `data-gui` attributes,
+   extracts pixel-perfect bboxes via `getBoundingClientRect()`. Zero manual
+   labeling.
+2. **Train** — YOLO26-Medium on MLX with AdamW, gradient accumulation (effective
+   batch 64), ModelEMA. 100 epochs on Metal GPU.
+3. **Predict** — Real-time screen capture → inference → live bounding box overlay.
+   Interactive region selection and confidence threshold adjustment.
 
-# Generate validation set (different theme)
-python scripts/generate_dataset.py --num 1000 --theme dark_glass --augment 2 --coco-json --output datasets/gui/images/val --labels-dir datasets/gui/labels
-```
+## Supported Element Classes (17)
 
-### 3. Train YOLO26 Nano
+| Basic Controls | Composite Components |
+|---|---|
+| `button` | `label_text` |
+| `text_input` | `heading` |
+| `textarea` | `link` |
+| `checkbox` | `image_placeholder` |
+| `radio_button` | `icon_button` |
+| `dropdown` | `progress_bar` |
+| `slider` | `card` |
+| `toggle_switch` | `dialog` |
+| | `navigation_bar` |
 
-```bash
-# Ensure yolo26n.npz exists in yolo-mlx/models/
-cp ../yolo-mlx/models/yolo26n.npz models/
+## Key npm Scripts
 
-# Run training
-bash scripts/train_nano.sh --epochs 50 --batch 32
-```
+| Script | Description |
+|---|---|
+| `npm run generate:all` | Generate train + val datasets |
+| `npm run train:medium` | Train YOLO26-Medium from scratch |
+| `npm run demo:live:medium` | Live screen capture detection |
+| `npm run slides` | Export presentation to PPTX |
+| `npm run verify` | Validate dataset integrity |
 
-### 4. Evaluate
-
-```bash
-python ../yolo-mlx/scripts/evaluate_coco_val.py \
-    --data configs/gui_classes.yaml \
-    --model models/yolo26n_gui.npz \
-    --output results/yolo26_gui_evaluation.json
-```
-
-## Dataset Format
-
-```
-datasets/gui/
-├── images/
-│   ├── train/          # 15,000 images (5000 base × 3 variants)
-│   │   ├── scene_000001.png
-│   │   ├── scene_000001_aug1.png
-│   │   └── ...
-│   └── val/            # 3,000 images
-├── labels/
-│   ├── train/          # YOLO .txt files
-│   │   ├── scene_000001.txt
-│   │   └── ...
-│   └── val/
-├── _annotations.coco.json   # Full COCO format
-└── classes.json             # Class ID mapping
-```
-
-## Classes (17 types)
-
-| ID | Class | Type |
-|----|-------|------|
-| 0 | button | control |
-| 1 | text_input | control |
-| 2 | textarea | control |
-| 3 | checkbox | control |
-| 4 | radio_button | control |
-| 5 | dropdown | control |
-| 6 | slider | control |
-| 7 | toggle_switch | control |
-| 8 | label_text | text |
-| 9 | heading | text |
-| 10 | link | text |
-| 11 | image_placeholder | media |
-| 12 | icon_button | control |
-| 13 | progress_bar | feedback |
-| 14 | card | composite |
-| 15 | dialog | composite |
-| 16 | navigation_bar | composite |
-
-## Architecture
-
-```
-Layout Templates (6)  →  Theme Selection (4)  →  Component Generation
-                                                              ↓
-                         COCO Converter  ←  Augmentation  ←  Playwright Render
-```
-
-See `docs/DESIGN.md` for full architecture documentation.
-
-## Directory Structure
+## Project Structure
 
 ```
 gui-yolo/
-├── docs/                    # Project documentation
-│   ├── GOAL.md              # Objectives & success criteria
-│   ├── DESIGN.md            # Architecture & components
-│   └── TODO.md              # Task tracking
 ├── src/
-│   ├── generator/           # Scene generation pipeline
-│   │   ├── scene_generator.py   # Main orchestrator
-│   │   ├── layouts.py           # Layout templates
-│   │   ├── components.py        # Component definitions
-│   │   ├── themes.py            # Theme palettes
-│   │   └── playwright_renderer.py  # Headless browser
-│   ├── augment/             # Image augmentation
-│   │   └── pipeline.py            # Augmentation pipeline
-│   └── converter/           # Dataset format conversion
-│       └── coco.py                  # COCO + YOLO converter
-├── configs/                 # Configuration files
-│   ├── gui_classes.yaml     # Class definitions
-│   └── train_nano.yaml      # Training config
-├── scripts/                 # CLI scripts
-│   ├── generate_dataset.py  # Data generation
-│   └── train_nano.sh        # Training wrapper
-├── datasets/                # Generated dataset
-├── models/                  # yolo26n.npz
-├── results/                 # Training results
-├── requirements.txt
-├── package.json
-└── README.md
+│   ├── generator/       # Synthetic data pipeline (Playwright)
+│   ├── yolo26mlx/       # MLX YOLO26 implementation
+│   │   ├── engine/      # Trainer, predictor, validator
+│   │   ├── nn/          # Model architecture
+│   │   └── data/        # COCO dataset loader
+│   ├── augment/         # Image augmentation
+│   └── converter/       # COCO format converter
+├── scripts/             # CLI entry points
+├── configs/             # Training & class configs
+├── datasets/gui/        # Generated dataset
+├── models/              # Pre-trained YOLO26 weights
+├── runs/train/gui/      # Training checkpoints
+└── docs/                # Slides, diagrams, design docs
 ```
+
+## Hackathon Checklist
+
+- [x] Uses YOLO26 MLX (Medium variant, trained from scratch)
+- [x] Runs 100% on Apple Silicon (M1 Max, Metal GPU)
+- [x] Public GitHub repo
+- [x] 60-second demo video
+- [x] README with model variant, hardware, how to run
+- [x] Presentation slides (Marp → PPTX)
+- [x] Social post with #YOLOMLX
 
 ## License
 
-MIT — Part of the YOLO26 MLX Challenge exploration.
+MIT

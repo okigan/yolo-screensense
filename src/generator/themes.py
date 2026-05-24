@@ -160,6 +160,119 @@ THEMES: Dict[str, Theme] = {
 }
 
 
+# ── macOS-like Themes ──────────────────────────────────────────────────────
+THEME_MACOS_LIGHT = Theme(
+    name="macos-light",
+    bg_color="#ececec",
+    text_color="#1d1d1f",
+    surface_color="#ffffff",
+    surface_border="#d2d2d7",
+    primary_color="#007aff",
+    primary_hover="#0056b3",
+    secondary_color="#86868b",
+    accent_color="#5856d6",
+    danger_color="#ff3b30",
+    warning_color="#ff9500",
+    success_color="#34c759",
+    border_radius="10px",
+    shadow="0 2px 8px rgba(0,0,0,0.12)",
+    font_family="'-apple-system', 'SF Pro Text', 'Helvetica Neue', sans-serif",
+    font_size_base=13,
+    spacing=10,
+    input_bg="#ffffff",
+    input_border="#c7c7cc",
+    input_text="#1d1d1f",
+    input_placeholder="#8e8e93",
+)
+
+THEME_MACOS_DARK = Theme(
+    name="macos-dark",
+    bg_color="#1e1e1e",
+    text_color="#f5f5f7",
+    surface_color="#2c2c2e",
+    surface_border="#38383a",
+    primary_color="#0a84ff",
+    primary_hover="#409cff",
+    secondary_color="#98989d",
+    accent_color="#5e5ce6",
+    danger_color="#ff453a",
+    warning_color="#ff9f0a",
+    success_color="#30d158",
+    border_radius="10px",
+    shadow="0 2px 8px rgba(0,0,0,0.4)",
+    font_family="'-apple-system', 'SF Pro Text', 'Helvetica Neue', sans-serif",
+    font_size_base=13,
+    spacing=10,
+    is_dark=True,
+    input_bg="#1c1c1e",
+    input_border="#38383a",
+    input_text="#f5f5f7",
+    input_placeholder="#636366",
+)
+
+THEME_MACOS_LIGHT_VIBRANT = Theme(
+    name="macos-light-vibrant",
+    bg_color="#f0f0f5",
+    text_color="#1d1d1f",
+    surface_color="rgba(255,255,255,0.72)",
+    surface_border="rgba(0,0,0,0.06)",
+    primary_color="#007aff",
+    primary_hover="#0056b3",
+    secondary_color="#86868b",
+    accent_color="#5856d6",
+    danger_color="#ff3b30",
+    warning_color="#ff9500",
+    success_color="#34c759",
+    border_radius="10px",
+    shadow="0 0 0 0.5px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.08)",
+    font_family="'-apple-system', 'SF Pro Text', 'Helvetica Neue', sans-serif",
+    font_size_base=13,
+    spacing=10,
+    is_glass=True,
+    glass_bg="rgba(255,255,255,0.72)",
+    glass_border="rgba(0,0,0,0.06)",
+    glass_shadow="0 0 0 0.5px rgba(0,0,0,0.08)",
+    input_bg="rgba(255,255,255,0.6)",
+    input_border="rgba(0,0,0,0.1)",
+    input_text="#1d1d1f",
+    input_placeholder="#8e8e93",
+)
+
+THEME_MACOS_DARK_VIBRANT = Theme(
+    name="macos-dark-vibrant",
+    bg_color="#1e1e1e",
+    text_color="#f5f5f7",
+    surface_color="rgba(44,44,46,0.8)",
+    surface_border="rgba(255,255,255,0.08)",
+    primary_color="#0a84ff",
+    primary_hover="#409cff",
+    secondary_color="#98989d",
+    accent_color="#5e5ce6",
+    danger_color="#ff453a",
+    warning_color="#ff9f0a",
+    success_color="#30d158",
+    border_radius="10px",
+    shadow="0 0 0 0.5px rgba(255,255,255,0.06), 0 2px 8px rgba(0,0,0,0.3)",
+    font_family="'-apple-system', 'SF Pro Text', 'Helvetica Neue', sans-serif",
+    font_size_base=13,
+    spacing=10,
+    is_dark=True,
+    is_glass=True,
+    glass_bg="rgba(44,44,46,0.8)",
+    glass_border="rgba(255,255,255,0.08)",
+    glass_shadow="0 2px 8px rgba(0,0,0,0.3)",
+    input_bg="rgba(30,30,32,0.8)",
+    input_border="rgba(255,255,255,0.1)",
+    input_text="#f5f5f7",
+    input_placeholder="#636366",
+)
+
+THEMES["macos_light"] = THEME_MACOS_LIGHT
+THEMES["macos_dark"] = THEME_MACOS_DARK
+THEMES["macos_light_vibrant"] = THEME_MACOS_LIGHT_VIBRANT
+THEMES["macos_dark_vibrant"] = THEME_MACOS_DARK_VIBRANT
+
+
 def get_theme(name: str) -> Theme:
     """Get a theme by name. Returns None if not found."""
     return THEMES.get(name)

@@ -263,9 +263,7 @@ class Trainer:
 
         # Setup warmup parameters (matches PyTorch: warmup_epochs=3.0)
         if self._train_dataset is not None:
-            self._nb = len(
-                list(self._train_dataset.get_dataloader(batch_size=batch, shuffle=False))
-            )
+            self._nb = (len(self._train_dataset) + batch - 1) // batch
         else:
             self._nb = 32  # fallback
         warmup_epochs_cfg = 3.0
@@ -383,7 +381,12 @@ class Trainer:
             # Validation (optional - for fair benchmarking, can be disabled)
             if val:
                 val_metrics = self._validate(batch, imgsz)
-                fitness = val_metrics.get("mAP50", 0.0)
+                # Fitness: weighted combination matching Ultralytics default
+                # 0.1 * mAP50 + 0.9 * mAP50-95 (favors localization quality)
+                fitness = (
+                    0.1 * val_metrics.get("mAP50", 0.0)
+                    + 0.9 * val_metrics.get("mAP50-95", 0.0)
+                )
             else:
                 val_metrics = {"mAP50": 0.0, "mAP50-95": 0.0}
                 fitness = 0.0
@@ -922,17 +925,17 @@ class Trainer:
         accumulated_grads = None
         steps_since_update = 0
 
-        # Get dataloader
+        # Get dataloader — iterate lazily to avoid materializing all batches
+        # in memory at once (which can consume tens of GB on large datasets).
         dataloader = dataset.get_dataloader(batch_size=batch_size, shuffle=True)
-        batches = list(dataloader)  # materialize to know total count
-        num_total = len(batches)
+        num_total = (len(dataset) + batch_size - 1) // batch_size
         nb = num_total  # batches per epoch
 
         # Progress logging: log every N batches so output stays readable
         log_interval = max(1, num_total // 10) if num_total > 10 else 1
         epoch_t0 = time.time()
 
-        for batch_i, (batch_images, batch_annotations) in enumerate(batches):
+        for batch_i, (batch_images, batch_annotations) in enumerate(dataloader):
             # --- Warmup (per-iteration, matches PyTorch) ---
             ni = batch_i + nb * self.epoch  # global iteration
             if self._warmup_nw > 0 and ni <= self._warmup_nw:

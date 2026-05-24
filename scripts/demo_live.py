@@ -141,8 +141,10 @@ def main():
     parser.add_argument("--region", type=int, nargs=4, default=[0, 0, 800, 600],
                         metavar=("X", "Y", "W", "H"),
                         help="Capture region: x y width height (default: 0 0 800 600)")
-    parser.add_argument("--model", type=str, default="runs/train/gui/gui_nano/best.safetensors",
-                        help="Path to trained model weights")
+    parser.add_argument("--model", type=str, default=None,
+                        help="Path to trained model weights (default: auto-detect best available)")
+    parser.add_argument("--size", type=str, default=None, choices=["n", "s", "m", "l", "x"],
+                        help="Model size to use (default: largest available)")
     parser.add_argument("--conf", type=float, default=0.25, help="Initial confidence threshold")
     parser.add_argument("--imgsz", type=int, default=640, help="Inference image size")
     parser.add_argument("--fps", type=float, default=2.0,
@@ -154,6 +156,25 @@ def main():
     conf_thresh = args.conf
     paused = False
     default_region = list(args.region)
+
+    # Resolve model path
+    if args.model is None:
+        from pathlib import Path
+        size_names = {"x": "xlarge", "l": "large", "m": "medium", "s": "small", "n": "nano"}
+        if args.size:
+            # Use specified size
+            model_path = f"runs/train/gui/gui_{size_names[args.size]}/best.safetensors"
+        else:
+            # Auto-detect: use largest available trained model
+            model_path = None
+            for sz, name in size_names.items():
+                candidate = Path(f"runs/train/gui/gui_{name}/best.safetensors")
+                if candidate.exists():
+                    model_path = str(candidate)
+                    break
+            if model_path is None:
+                model_path = "runs/train/gui/gui_nano/best.safetensors"
+        args.model = model_path
 
     # Load model
     print(f"Loading model: {args.model}")
@@ -222,8 +243,8 @@ def main():
             clock.tick(args.fps)
             continue
 
-        # Inference
-        results = model.predict(source=frame, conf=conf_thresh, imgsz=args.imgsz)
+        # Inference — use low conf for model NMS, filter in draw_detections
+        results = model.predict(source=frame, conf=0.001, imgsz=args.imgsz)
 
         # Draw
         annotated, count = draw_detections(frame, results, class_names, conf_thresh)

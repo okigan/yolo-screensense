@@ -232,8 +232,21 @@ class YOLO:
             logger.info(f"Loading safetensors weights from {self.model_path}")
 
         # Extract scale from filename (e.g., yolo26n.safetensors -> n)
+        # or from parent directory (e.g., gui_medium/best.safetensors -> m)
         match = re.search(r"yolo26([nsmlx])", self.model_path.stem)
-        scale = match.group(1) if match else "n"
+        if not match:
+            # Try parent directory name for trained checkpoints
+            size_map = {"nano": "n", "small": "s", "medium": "m", "large": "l", "xlarge": "x"}
+            parent_name = self.model_path.parent.name
+            for size_name, size_code in size_map.items():
+                if size_name in parent_name:
+                    match = None
+                    scale = size_code
+                    break
+            else:
+                scale = "n"
+        else:
+            scale = match.group(1)
 
         cfg = self._get_model_cfg()
         try:

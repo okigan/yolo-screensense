@@ -29,14 +29,18 @@ def parse_args():
     parser = argparse.ArgumentParser(description="Train YOLO26 on GUI dataset (MLX)")
     parser.add_argument("--data", type=str, default="configs/gui_classes.yaml",
                         help="Path to dataset YAML config")
-    parser.add_argument("--model", type=str, default="models/yolo26n.npz",
-                        help="Path to .npz model weights")
+    parser.add_argument("--model", type=str, default=None,
+                        help="Path to model weights (default: models/yolo26{size}.npz)")
+    parser.add_argument("--size", type=str, default="n", choices=["n", "s", "m", "l", "x"],
+                        help="Model size: n(ano), s(mall), m(edium), l(arge), x (default: n)")
+    parser.add_argument("--scratch", action="store_true",
+                        help="Train from scratch (random init) instead of fine-tuning")
     parser.add_argument("--epochs", type=int, default=50, help="Training epochs")
-    parser.add_argument("--batch", type=int, default=32, help="Batch size")
-    parser.add_argument("--lr", type=float, default=0.000119, help="Learning rate")
+    parser.add_argument("--batch", type=int, default=8, help="Batch size (gradient accumulation to effective batch 64)")
+    parser.add_argument("--lr", type=float, default=None, help="Learning rate (default: 0.01 for scratch, 0.000119 for finetune)")
     parser.add_argument("--imgsz", type=int, default=640, help="Image size")
-    parser.add_argument("--output", type=str, default="results/gui_training.json",
-                        help="Output JSON path")
+    parser.add_argument("--output", type=str, default=None,
+                        help="Output JSON path (default: results/gui_training_{size}.json)")
     parser.add_argument("--project", type=str, default="runs/train/gui",
                         help="Training project directory")
     return parser.parse_args()
@@ -44,6 +48,18 @@ def parse_args():
 
 def main():
     args = parse_args()
+
+    # Resolve size-dependent defaults
+    SIZE_NAMES = {"n": "nano", "s": "small", "m": "medium", "l": "large", "x": "xlarge"}
+    size_name = SIZE_NAMES[args.size]
+    if args.model is None:
+        args.model = f"models/yolo26{args.size}.npz"
+    if args.output is None:
+        args.output = f"results/gui_training_{args.size}.json"
+
+    # Set default learning rate based on training mode
+    if args.lr is None:
+        args.lr = 0.01 if args.scratch else 0.000119
 
     # Setup logging
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -74,6 +90,7 @@ def main():
 
     logger.info(f"  Data config:  {data_path}")
     logger.info(f"  Model:        {model_path}")
+    logger.info(f"  From scratch: {args.scratch}")
     logger.info(f"  Epochs:       {args.epochs}")
     logger.info(f"  Batch size:   {args.batch}")
     logger.info(f"  LR:           {args.lr}")
@@ -94,7 +111,44 @@ def main():
     logger.info(f"  Loading model from {model_path}...")
     try:
         model = YOLO(str(model_path))
-        logger.info("  Model loaded successfully")
+        if args.scratch:
+            logger.info("  Reinitializing weights (training from scratch)...")
+            import mlx.core as mx
+            import math
+
+            def _reinit(key, module):
+                if hasattr(module, 'weight') and isinstance(module.weight, mx.array):
+                    shape = module.weight.shape
+                    if len(shape) >= 2:
+                        # Kaiming uniform (fan_in, mode='fan_in', nonlinearity='relu')
+                        # For conv: shape = (out, kH, kW, in) in MLX
+                        if len(shape) == 4:
+                            fan_in = shape[3] * shape[1] * shape[2]  # in_ch * kH * kW
+                        elif len(shape) == 2:
+                            fan_in = shape[1]
+                        else:
+                            fan_in = shape[-1]
+                        # gain for leaky_relu/silu ≈ sqrt(2)
+                        gain = math.sqrt(2.0)
+                        std = gain / math.sqrt(fan_in)
+                        bound = math.sqrt(3.0) * std
+                        module.weight = mx.random.uniform(-bound, bound, shape)
+                    else:
+                        # 1D params (e.g. BatchNorm weight): init to 1
+                        module.weight = mx.ones_like(module.weight)
+                if hasattr(module, 'bias') and isinstance(getattr(module, 'bias', None), mx.array):
+                    module.bias = mx.zeros_like(module.bias)
+                # Reset BatchNorm running stats
+                if hasattr(module, 'running_mean') and isinstance(getattr(module, 'running_mean', None), mx.array):
+                    module.running_mean = mx.zeros_like(module.running_mean)
+                if hasattr(module, 'running_var') and isinstance(getattr(module, 'running_var', None), mx.array):
+                    module.running_var = mx.ones_like(module.running_var)
+
+            model.model.apply_to_modules(lambda k, m: _reinit(k, m))
+            mx.eval(model.model.parameters())
+            logger.info("  Weights reinitialized")
+        else:
+            logger.info("  Model loaded with pretrained weights")
     except Exception as e:
         logger.error(f"  Failed to load model: {e}")
         import traceback
@@ -124,10 +178,11 @@ def main():
             patience=args.epochs + 1,
             save_period=-1,
             project=args.project,
-            name="gui_nano",
+            name=f"gui_{size_name}",
             exist_ok=True,
             val=True,
             verbose=True,
+            freeze_bn=not args.scratch,
         )
     except Exception as e:
         logger.error(f"Training failed: {e}")
